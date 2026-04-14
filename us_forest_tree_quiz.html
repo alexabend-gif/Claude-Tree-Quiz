@@ -1,0 +1,362 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+#app { padding: 1.5rem 1rem; max-width: 680px; margin: 0 auto; }
+.badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 99px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.header-left h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.header-left p { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+.progress-bar-wrap { height: 5px; background: var(--color-background-secondary); border-radius: 99px; margin-bottom: 1.5rem; overflow: hidden; }
+.progress-bar-fill { height: 100%; border-radius: 99px; background: #3B6D11; transition: width 0.4s ease; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+.tree-visual { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.25rem; }
+.hint-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+.hint-chip { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #EAF3DE; color: #27500A; border: 0.5px solid #C0DD97; }
+.question-text { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1.25rem; line-height: 1.5; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.option-btn { padding: 14px 12px; font-size: 14px; font-weight: 400; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; text-align: left; line-height: 1.4; transition: background 0.15s, border-color 0.15s; }
+.option-btn:hover:not(:disabled) { background: var(--color-background-secondary); border-color: var(--color-border-primary); }
+.option-btn.correct { background: #EAF3DE; border-color: #3B6D11; color: #27500A; }
+.option-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #791F1F; }
+.option-btn.reveal { background: #EAF3DE; border-color: #3B6D11; color: #27500A; opacity: 0.75; }
+.option-btn:disabled { cursor: default; }
+.feedback { margin-top: 1rem; padding: 12px 14px; border-radius: var(--border-radius-md); font-size: 14px; line-height: 1.6; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #EAF3DE; color: #27500A; border: 0.5px solid #C0DD97; }
+.feedback.wrong { background: #FCEBEB; color: #791F1F; border: 0.5px solid #F09595; }
+.next-btn { margin-top: 1rem; width: 100%; padding: 12px; font-size: 14px; font-weight: 500; border: 0.5px solid #3B6D11; border-radius: var(--border-radius-md); background: #EAF3DE; color: #27500A; cursor: pointer; display: none; transition: background 0.15s; }
+.next-btn:hover { background: #C0DD97; }
+.next-btn.show { display: block; }
+.results { text-align: center; padding: 2rem 1rem; }
+.results .big-score { font-size: 56px; font-weight: 500; color: #3B6D11; line-height: 1; }
+.results .score-label { font-size: 14px; color: var(--color-text-secondary); margin-top: 6px; margin-bottom: 1.5rem; }
+.results .rank { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 0.5rem; }
+.results .rank-desc { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+.restart-btn { padding: 12px 28px; font-size: 14px; font-weight: 500; border: 0.5px solid #3B6D11; border-radius: var(--border-radius-md); background: #EAF3DE; color: #27500A; cursor: pointer; }
+.restart-btn:hover { background: #C0DD97; }
+.stat-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 1.5rem; }
+.stat-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1.25rem; text-align: center; }
+.stat-box .n { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.stat-box .l { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+</style>
+
+<div id="app">
+  <div class="header">
+    <div class="header-left">
+      <h1>US forest tree quiz</h1>
+      <p>Identify trees of North American forests</p>
+    </div>
+    <span class="badge" id="q-counter">Q 1 / 12</span>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog" style="width:0%"></div></div>
+  <div id="quiz-area"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    tree: "Eastern White Pine",
+    region: "Northeast & Appalachian",
+    type: "Conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="72" y="140" width="16" height="35" rx="2" fill="#7B5E3A"/>
+      <polygon points="80,10 30,80 130,80" fill="#2D6A4F"/>
+      <polygon points="80,40 20,115 140,115" fill="#3B8B67"/>
+      <polygon points="80,70 15,145 145,145" fill="#4AAE82"/>
+    </svg>`,
+    hints: ["5 needles per bundle", "Long soft needles", "Large cones up to 8in"],
+    question: "This conifer produces bundles of exactly 5 long, soft needles and large elongated cones. It's the tallest pine in eastern North America. What is it?",
+    options: ["Eastern White Pine", "Pitch Pine", "Loblolly Pine", "Scotch Pine"],
+    answer: 0,
+    fact: "Eastern White Pine (Pinus strobus) needles come in bundles of 5 — the only eastern pine with this trait. These trees can live over 400 years and once covered vast stretches of the Northeast."
+  },
+  {
+    tree: "Sugar Maple",
+    region: "Northeast & Great Lakes",
+    type: "Deciduous",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="72" y="130" width="16" height="45" rx="2" fill="#7B5E3A"/>
+      <ellipse cx="80" cy="90" rx="58" ry="65" fill="#CC4A1A"/>
+      <ellipse cx="55" cy="80" rx="30" ry="38" fill="#E87A3A"/>
+      <ellipse cx="105" cy="75" rx="28" ry="35" fill="#F4A340"/>
+      <ellipse cx="80" cy="60" rx="35" ry="42" fill="#E05A20"/>
+    </svg>`,
+    hints: ["Iconic 5-lobed leaf", "Fiery fall colors", "Source of maple syrup"],
+    question: "This tree's iconic leaf appears on the Canadian flag, produces sweet sap for syrup, and blazes red-orange in autumn. Found across northeastern forests.",
+    options: ["Silver Maple", "Red Maple", "Sugar Maple", "Norway Maple"],
+    answer: 2,
+    fact: "Sugar Maple (Acer saccharum) is the king of fall color and the primary source of maple syrup — it takes roughly 40 gallons of sap to produce 1 gallon of syrup. It can live over 300 years."
+  },
+  {
+    tree: "Douglas Fir",
+    region: "Pacific Northwest",
+    type: "Conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="73" y="145" width="14" height="32" rx="2" fill="#7B5E3A"/>
+      <polygon points="80,5 38,60 122,60" fill="#1A5C3A"/>
+      <polygon points="80,35 28,95 132,95" fill="#226B44"/>
+      <polygon points="80,65 18,130 142,130" fill="#2D8A56"/>
+      <polygon points="80,90 12,155 148,155" fill="#3AAF6E"/>
+    </svg>`,
+    hints: ["Unique 3-pronged bracts on cones", "Flat soft needles", "Pacific Northwest giant"],
+    question: "This Pacific Northwest giant has distinctive cones with pitchfork-like bracts peeking out between scales. It's among the tallest trees in North America.",
+    options: ["Western Red Cedar", "Sitka Spruce", "Douglas Fir", "Grand Fir"],
+    answer: 2,
+    fact: "Douglas Fir (Pseudotsuga menziesii) isn't a true fir — its unique cone bracts, resembling a mouse tail with two legs, make it instantly identifiable. Old-growth specimens can exceed 250 feet tall."
+  },
+  {
+    tree: "American Sycamore",
+    region: "Eastern & Central US",
+    type: "Deciduous",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="70" y="120" width="20" height="55" rx="3" fill="#D4C5A9"/>
+      <rect x="76" y="100" width="8" height="30" fill="#E8DCC8"/>
+      <ellipse cx="80" cy="80" rx="62" ry="55" fill="#5A8A45"/>
+      <ellipse cx="55" cy="70" rx="32" ry="28" fill="#6FAD55"/>
+      <ellipse cx="105" cy="65" rx="30" ry="26" fill="#7BBF60"/>
+      <ellipse cx="78" cy="50" rx="28" ry="25" fill="#68A84E"/>
+      <rect x="68" y="95" width="24" height="28" rx="2" fill="#E0D0B0"/>
+      <rect x="73" y="100" width="14" height="20" fill="#F0E4C8"/>
+    </svg>`,
+    hints: ["Peeling white-tan bark", "Largest deciduous tree by girth", "Ball-like seed pods"],
+    question: "Known for its ghostly patchwork bark that peels to reveal creamy white and tan underneath, this is often the largest deciduous tree by trunk diameter in eastern forests.",
+    options: ["American Beech", "Tulip Poplar", "American Sycamore", "Cottonwood"],
+    answer: 2,
+    fact: "American Sycamore (Platanus occidentalis) can reach trunk diameters over 10 feet — making it eastern North America's largest-girthed native tree. Its flaking bark creates a beautiful camouflage pattern."
+  },
+  {
+    tree: "Longleaf Pine",
+    region: "Southeastern US",
+    type: "Conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="73" y="130" width="14" height="47" rx="2" fill="#8B6840"/>
+      <line x1="80" y1="130" x2="40" y2="80" stroke="#3A7A50" stroke-width="2"/>
+      <line x1="80" y1="110" x2="30" y2="90" stroke="#3A7A50" stroke-width="2.5"/>
+      <line x1="80" y1="90" x2="35" y2="60" stroke="#3A7A50" stroke-width="2.5"/>
+      <line x1="80" y1="70" x2="42" y2="30" stroke="#3A7A50" stroke-width="2"/>
+      <line x1="80" y1="130" x2="120" y2="80" stroke="#3A7A50" stroke-width="2"/>
+      <line x1="80" y1="110" x2="130" y2="90" stroke="#3A7A50" stroke-width="2.5"/>
+      <line x1="80" y1="90" x2="125" y2="60" stroke="#3A7A50" stroke-width="2.5"/>
+      <line x1="80" y1="70" x2="118" y2="30" stroke="#3A7A50" stroke-width="2"/>
+      <ellipse cx="80" cy="20" rx="20" ry="30" fill="#2D6A40"/>
+    </svg>`,
+    hints: ["Needles up to 18 inches long", "Fire-adapted bark", "Savanna of the Southeast"],
+    question: "This southeastern pine has the longest needles of any North American pine — up to 18 inches — and thrives in fire-maintained savannas. It's a keystone species for the red-cockaded woodpecker.",
+    options: ["Slash Pine", "Longleaf Pine", "Sand Pine", "Shortleaf Pine"],
+    answer: 1,
+    fact: "Longleaf Pine (Pinus palustris) once covered 90 million acres of the Southeast. Its 'grass stage' seedlings look like tufts of grass for years before shooting up, and its thick bark is fire-resistant by design."
+  },
+  {
+    tree: "Quaking Aspen",
+    region: "Rocky Mountains & West",
+    type: "Deciduous",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="74" y="110" width="12" height="67" rx="2" fill="#C8D4A0"/>
+      <ellipse cx="80" cy="75" rx="48" ry="55" fill="#E8C84A"/>
+      <ellipse cx="60" cy="65" rx="25" ry="30" fill="#F0D865"/>
+      <ellipse cx="100" cy="60" rx="22" ry="28" fill="#DDB830"/>
+      <ellipse cx="78" cy="45" rx="26" ry="32" fill="#ECC83C"/>
+    </svg>`,
+    hints: ["Trembling leaves in breeze", "White chalky bark with dark scars", "Clonal root system — one organism"],
+    question: "This tree's flat-stemmed leaves flutter in the slightest breeze, its white bark is marked with dark eye-shaped scars, and whole groves are often a single clonal organism connected by roots.",
+    options: ["Paper Birch", "Quaking Aspen", "Bigtooth Aspen", "White Poplar"],
+    answer: 1,
+    fact: "Quaking Aspen (Populus tremuloides) groves are often clones — the 'Pando' grove in Utah is one organism spanning 106 acres and weighing 6 million kg, making it potentially the world's largest living thing."
+  },
+  {
+    tree: "Live Oak",
+    region: "Gulf Coast & Southeast",
+    type: "Evergreen broadleaf",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="68" y="125" width="24" height="50" rx="4" fill="#6B4E2A"/>
+      <ellipse cx="80" cy="90" rx="72" ry="50" fill="#2E7D32"/>
+      <ellipse cx="45" cy="95" rx="38" ry="30" fill="#388E3C"/>
+      <ellipse cx="115" cy="90" rx="36" ry="28" fill="#43A047"/>
+      <ellipse cx="80" cy="68" rx="45" ry="30" fill="#2E7D32"/>
+    </svg>`,
+    hints: ["Evergreen — keeps leaves year-round", "Spreading horizontal canopy", "Supports Spanish moss"],
+    question: "This iconic Southern tree keeps its leathery oval leaves year-round, sprawls with massive horizontal limbs, often draped with Spanish moss along the Gulf Coast. Famous for supporting historic battleships.",
+    options: ["Willow Oak", "Bur Oak", "Live Oak", "Water Oak"],
+    answer: 2,
+    fact: "Live Oak (Quercus virginiana) supplied the curved timber for the USS Constitution ('Old Ironsides') — its wood is so dense that cannonballs literally bounced off the hull. A single tree can spread 120 feet wide."
+  },
+  {
+    tree: "Giant Sequoia",
+    region: "Sierra Nevada, California",
+    type: "Conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="69" y="148" width="22" height="30" rx="3" fill="#8B4513"/>
+      <polygon points="80,2 52,60 108,60" fill="#1B4D2E"/>
+      <polygon points="80,28 44,88 116,88" fill="#226038"/>
+      <polygon points="80,55 38,115 122,115" fill="#2B7A47"/>
+      <polygon points="80,80 30,145 130,145" fill="#349A58"/>
+      <polygon points="80,105 22,170 138,170" fill="#3DB86A"/>
+    </svg>`,
+    hints: ["Largest tree by volume on Earth", "Reddish spongy bark", "Tiny egg-sized cones"],
+    question: "This Sierra Nevada giant is the world's largest tree by volume. Despite its enormous trunk, it produces surprisingly tiny egg-sized cones — and needs fire to release its seeds.",
+    options: ["Coast Redwood", "Giant Sequoia", "Western Juniper", "Incense Cedar"],
+    answer: 1,
+    fact: "Giant Sequoia (Sequoiadendron giganteum) cones can stay on the tree for 20 years before fire heat causes them to open. General Sherman tree in Sequoia NP weighs an estimated 2.7 million pounds — the largest organism by volume."
+  },
+  {
+    tree: "American Elm",
+    region: "Eastern & Central US",
+    type: "Deciduous",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="73" y="130" width="14" height="47" rx="2" fill="#7B5E3A"/>
+      <path d="M80 130 Q50 90 20 50 Q50 60 80 70 Q110 60 140 50 Q110 90 80 130Z" fill="#4A7C3F"/>
+      <ellipse cx="80" cy="65" rx="50" ry="45" fill="#5A9C4E"/>
+      <ellipse cx="55" cy="55" rx="28" ry="30" fill="#6AB85C"/>
+      <ellipse cx="105" cy="50" rx="25" ry="28" fill="#78CC68"/>
+    </svg>`,
+    hints: ["Vase-shaped silhouette", "Doubly serrated leaf edges", "Devastated by Dutch elm disease"],
+    question: "Once lining every American Main Street, this tree has a distinctive vase-shaped crown with branches arching outward and drooping at the tips. It was nearly wiped out by a fungal disease in the 20th century.",
+    options: ["American Elm", "Slippery Elm", "Hackberry", "Ironwood"],
+    answer: 0,
+    fact: "American Elm (Ulmus americana) was the defining street tree of American cities until Dutch elm disease, introduced in the 1930s, killed over 100 million trees. Disease-resistant strains are now being restored to urban landscapes."
+  },
+  {
+    tree: "Black Walnut",
+    region: "Eastern & Central US",
+    type: "Deciduous",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="71" y="120" width="18" height="57" rx="3" fill="#4A3020"/>
+      <ellipse cx="80" cy="80" rx="60" ry="58" fill="#4A7A30"/>
+      <ellipse cx="55" cy="72" rx="32" ry="32" fill="#5A9A3A"/>
+      <ellipse cx="108" cy="68" rx="28" ry="30" fill="#65AA42"/>
+      <ellipse cx="80" cy="52" rx="36" ry="30" fill="#507830"/>
+      <circle cx="68" cy="108" r="9" fill="#3A3020"/>
+      <circle cx="95" cy="112" r="8" fill="#2A2018"/>
+    </svg>`,
+    hints: ["Tennis-ball-sized green husks", "Pungent walnut smell when crushed", "Juglone — toxic to nearby plants"],
+    question: "This eastern hardwood drops golf-ball to tennis-ball-sized green husks that stain hands black, produces a chemical that kills nearby plants (juglone toxicity), and is one of North America's most valuable timber trees.",
+    options: ["Butternut", "Hickory", "Black Walnut", "Pecan"],
+    answer: 2,
+    fact: "Black Walnut (Juglans nigra) releases juglone from its roots and husks, which suppresses the growth of many plants nearby — tomatoes are particularly sensitive. Its dark, dense heartwood is among the most prized in furniture-making."
+  },
+  {
+    tree: "Ponderosa Pine",
+    region: "Rocky Mountains & West",
+    type: "Conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="73" y="130" width="14" height="47" rx="2" fill="#C8874A"/>
+      <polygon points="80,10 48,65 112,65" fill="#2A5E3C"/>
+      <polygon points="80,40 35,100 125,100" fill="#326E46"/>
+      <polygon points="80,72 25,138 135,138" fill="#3C8554"/>
+      <line x1="80" y1="130" x2="55" y2="105" stroke="#3C8554" stroke-width="6"/>
+      <line x1="80" y1="130" x2="105" y2="108" stroke="#3C8554" stroke-width="6"/>
+    </svg>`,
+    hints: ["Bark smells like vanilla or butterscotch", "Yellow-orange plate-like bark", "3 needles per bundle"],
+    question: "Press your nose against the furrowed orange-yellow bark of this western pine and you'll smell vanilla or butterscotch. It's the most widely distributed pine in North America.",
+    options: ["Jeffrey Pine", "Ponderosa Pine", "Western Yellow Pine", "Lodgepole Pine"],
+    answer: 1,
+    fact: "Ponderosa Pine (Pinus ponderosa) has a famous vanilla-butterscotch scent in warm weather from its resin compounds. Its orange plated bark is also fire-resistant, helping it survive low-intensity fires that cleared underbrush."
+  },
+  {
+    tree: "Bald Cypress",
+    region: "Southeast & Gulf Coast",
+    type: "Deciduous conifer",
+    svg: `<svg viewBox="0 0 160 180" width="120" height="135" xmlns="http://www.w3.org/2000/svg">
+      <rect x="73" y="120" width="14" height="30" rx="2" fill="#7B5E3A"/>
+      <ellipse cx="55" cy="155" rx="18" ry="6" fill="#8B7355" opacity="0.4"/>
+      <ellipse cx="90" cy="158" rx="12" ry="5" fill="#8B7355" opacity="0.4"/>
+      <rect x="45" y="140" width="8" height="18" rx="2" fill="#9B7B55"/>
+      <rect x="85" y="143" width="7" height="15" rx="2" fill="#9B7B55"/>
+      <rect x="100" y="145" width="6" height="13" rx="2" fill="#9B7B55"/>
+      <polygon points="80,5 52,55 108,55" fill="#3A7A3A"/>
+      <polygon points="80,30 42,85 118,85" fill="#4A9A4A"/>
+      <polygon points="80,60 35,115 125,115" fill="#3A8A3A"/>
+      <polygon points="80,90 38,140 122,140" fill="#4A9A4A"/>
+    </svg>`,
+    hints: ["Grows in swamps & standing water", "Woody 'knees' rise from roots", "Loses needles in winter"],
+    question: "This unusual conifer grows with its roots submerged in swampy water, sending up mysterious woody projections called 'knees' from its roots, and drops all its feathery needles each winter.",
+    options: ["Atlantic White Cedar", "Pond Cypress", "Bald Cypress", "Black Spruce"],
+    answer: 2,
+    fact: "Bald Cypress (Taxodium distichum) is one of North America's longest-lived trees — some exceed 1,000 years. Its 'knees' are thought to help anchor the tree in soft soil and may assist with gas exchange in flooded conditions."
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+const order = shuffle([...Array(questions.length).keys()]);
+
+function render() {
+  const area = document.getElementById('quiz-area');
+  if (current >= order.length) { showResults(area); return; }
+  const q = questions[order[current]];
+  document.getElementById('q-counter').textContent = `Q ${current+1} / ${order.length}`;
+  document.getElementById('prog').style.width = `${(current/order.length)*100}%`;
+  area.innerHTML = `
+    <div class="card">
+      <div class="tree-visual">${q.svg}</div>
+      <div class="hint-row">${q.hints.map(h=>`<span class="hint-chip">${h}</span>`).join('')}</div>
+      <p class="question-text">${q.question}</p>
+      <div class="options" id="opts">
+        ${q.options.map((o,i)=>`<button class="option-btn" data-i="${i}" onclick="pick(${i})">${o}</button>`).join('')}
+      </div>
+      <div class="feedback" id="fb"></div>
+      <button class="next-btn" id="nxt" onclick="next()">${current+1 < order.length ? 'Next tree &#8594;' : 'See results'}</button>
+    </div>`;
+}
+
+function pick(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[order[current]];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb');
+  if (i === q.answer) {
+    score++;
+    btns[i].classList.add('correct');
+    fb.className = 'feedback show correct';
+    fb.innerHTML = `<strong>Correct!</strong> ${q.fact}`;
+  } else {
+    btns[i].classList.add('wrong');
+    btns[q.answer].classList.add('reveal');
+    fb.className = 'feedback show wrong';
+    fb.innerHTML = `<strong>Not quite.</strong> That's the ${q.options[q.answer]}. ${q.fact}`;
+  }
+  document.getElementById('nxt').classList.add('show');
+}
+
+function next() {
+  current++;
+  answered = false;
+  render();
+}
+
+function showResults(area) {
+  document.getElementById('prog').style.width = '100%';
+  document.getElementById('q-counter').textContent = 'Complete!';
+  const pct = Math.round((score / order.length) * 100);
+  let rank, desc;
+  if (pct >= 90) { rank = "Master naturalist"; desc = "You could lead a forest interpretive walk. Impressive field knowledge!"; }
+  else if (pct >= 70) { rank = "Ranger-level"; desc = "Strong tree ID skills. A few more walks in the woods and you're an expert."; }
+  else if (pct >= 50) { rank = "Curious hiker"; desc = "Solid foundation! Keep exploring — trees reveal more secrets every season."; }
+  else { rank = "Seedling stage"; desc = "Every expert started here. Head out to the forest and study those leaves and bark!"; }
+
+  area.innerHTML = `<div class="card results">
+    <div class="big-score">${score}/${order.length}</div>
+    <div class="score-label">${pct}% correct</div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="n">${score}</div><div class="l">Correct</div></div>
+      <div class="stat-box"><div class="n">${order.length - score}</div><div class="l">Missed</div></div>
+      <div class="stat-box"><div class="n">${pct}%</div><div class="l">Score</div></div>
+    </div>
+    <div class="rank">${rank}</div>
+    <div class="rank-desc">${desc}</div>
+    <button class="restart-btn" onclick="restart()">Try again</button>
+  </div>`;
+}
+
+function restart() {
+  current = 0; score = 0; answered = false;
+  order.sort(() => Math.random() - 0.5);
+  render();
+}
+
+render();
+</script>
